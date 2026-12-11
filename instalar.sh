@@ -9,7 +9,8 @@ DB_NAME="meusistema"
 
 echo "=== 1. Atualizando pacotes e instalando dependencias ==="
 apt update
-apt install -y git apache2 mysql-server python3-flask python3-flask-login python3-werkzeug python3-mysql.connector
+apt install -y git apache2 mysql-server python3-pip python3-flask python3-flask-login python3-werkzeug
+pip3 install mysql-connector-python --break-system-packages
 
 echo "=== 2. Baixando ou atualizando o projeto ==="
 mkdir -p /var/www
