@@ -4,8 +4,8 @@ from flask_login import UserMixin
 def get_db_connection():
     return mysql.connector.connect(
         host="localhost",
-        user="admin",          # Usuário criado no MySQL da VM
-        password="123456",     # Senha do usuário MySQL
+        user="guilherme",
+        password="05082008",
         database="meusistema"
     )
 
