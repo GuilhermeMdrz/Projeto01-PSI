@@ -1,3 +1,4 @@
+cat << 'EOF' > /var/www/Projeto01-PSI/instalar.sh
 #!/bin/bash
 set -e
 
@@ -5,24 +6,14 @@ PROJETO_DIR="/var/www/Projeto01-PSI"
 REPO_URL="https://github.com/GuilhermeMdrz/Projeto01-PSI.git"
 DB_USER="guilherme"
 DB_PASS="05082008"
-DB_NAME="meusistema"
 
 echo "=== 1. Atualizando pacotes e instalando dependencias ==="
 apt update
 apt install -y git apache2 mysql-server python3-pip python3-flask python3-flask-login python3-werkzeug
 pip3 install mysql-connector-python --break-system-packages
 
-echo "=== 2. Baixando ou atualizando o projeto ==="
-mkdir -p /var/www
-if [ ! -d "$PROJETO_DIR" ]; then
-    git clone "$REPO_URL" "$PROJETO_DIR"
-else
-    cd "$PROJETO_DIR" && git pull
-fi
-cd "$PROJETO_DIR"
-
-echo "=== 3. Ajustando credenciais no db.py ==="
-cat << 'EOF' > "$PROJETO_DIR/db.py"
+echo "=== 2. Ajustando credenciais no db.py ==="
+cat << 'PYEOF' > "$PROJETO_DIR/db.py"
 import mysql.connector
 from flask_login import UserMixin
 
@@ -42,9 +33,9 @@ class Usuario(UserMixin):
         self.senha = senha
         self.curso = curso
         self.periodo = periodo
-EOF
+PYEOF
 
-echo "=== 4. Configurando MySQL e importando banco.sql ==="
+echo "=== 3. Configurando MySQL e importando banco.sql ==="
 systemctl start mysql
 
 if [ -f /etc/mysql/debian.cnf ]; then
@@ -60,8 +51,8 @@ $MYSQL_CMD -e "FLUSH PRIVILEGES;"
 
 mysql -u "$DB_USER" -p"$DB_PASS" < "$PROJETO_DIR/banco.sql"
 
-echo "=== 5. Criando servico em segundo plano para o Flask ==="
-cat << EOF > /etc/systemd/system/meusistema.service
+echo "=== 4. Criando servico em segundo plano para o Flask ==="
+cat << SVCEOF > /etc/systemd/system/meusistema.service
 [Unit]
 Description=Sistema de Estudos IFRN (Flask)
 After=network.target mysql.service
@@ -74,16 +65,16 @@ Restart=always
 
 [Install]
 WantedBy=multi-user.target
-EOF
+SVCEOF
 
 systemctl daemon-reload
 systemctl enable meusistema
 systemctl restart meusistema
 
-echo "=== 6. Configurando Apache (www.meusistema.local) ==="
+echo "=== 5. Configurando Apache (www.meusistema.local) ==="
 a2enmod proxy proxy_http
 
-cat << 'EOF' > /etc/apache2/sites-available/meusistema.conf
+cat << 'APEOF' > /etc/apache2/sites-available/meusistema.conf
 <VirtualHost *:80>
     ServerName www.meusistema.local
     ServerAlias meusistema.local
@@ -92,7 +83,7 @@ cat << 'EOF' > /etc/apache2/sites-available/meusistema.conf
     ProxyPass / http://127.0.0.1:5000/
     ProxyPassReverse / http://127.0.0.1:5000/
 </VirtualHost>
-EOF
+APEOF
 
 a2ensite meusistema.conf
 systemctl restart apache2
@@ -105,3 +96,6 @@ echo "====================================================="
 echo "CONCLUIDO! Acesse http://www.meusistema.local"
 echo "IP da VM para acessar pelo Windows: $(hostname -I)"
 echo "====================================================="
+EOF
+chmod +x /var/www/Projeto01-PSI/instalar.sh
+/var/www/Projeto01-PSI/instalar.sh
